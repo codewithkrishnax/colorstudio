@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pro Color Studio</title>
+<!-- html2canvas for High-Res Export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  /* Unified Dark Mode Palette */
+  --bg: #111113;
+  --surface: #18181b;
+  --border: #27272a;
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #52525b;
+  --hover: #27272a;
+  --accent: #f4f4f5;
+  --accent-text: #111113;
+  --blue: #3b82f6;
+  --green: #22c55e;
+  --red: #ef4444;
+  
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+}
+
+html, body {
+  height: 100%; width: 100%; overflow: hidden;
+  background: var(--bg); font-family: var(--sans);
+  -webkit-font-smoothing: antialiased; color: var(--text);
+}
+
+.app {
+  display: flex; flex-direction: row;
+  height: 100dvh; width: 100vw;
+  background: var(--bg); position: relative;
+}
+
+/* ── Scrollbars ── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+/* ── Sidebar (Tools & Settings) ── */
+.sidebar {
+  width: 320px; flex-shrink: 0; background: var(--surface);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  z-index: 30;
+}
+
+.sidebar-header { 
+  padding: 20px 20px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sidebar-title { font-size: 16px; font-weight: 600; letter-spacing: -0.2px; color: var(--text); }
+
+.sidebar-content { 
+  flex: 1; padding: 20px 16px; display: flex; flex-direction: column; gap: 24px; 
+  overflow-y: auto;
+}
+
+/* ── UI Controls ── */
+.control-group { display: flex; flex-direction: column; gap: 10px; }
+.control-label { font-size: 12px; font-weight: 600; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Toggle Segment */
+.segment {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 2px; display: flex; position: relative;
+}
+.seg-btn {
+  flex: 1; padding: 8px 0; border: none; background: transparent; border-radius: 6px;
+  font-family: var(--sans); font-size: 12.5px; font-weight: 500;
+  color: var(--sub); cursor: pointer; transition: all 0.2s; z-index: 1;
+}
+.seg-btn:hover { color: var(--text); }
+.seg-btn.active { background: var(--text); color: var(--bg); font-weight: 600; border-color: var(--text); }
+
+.input-field {
+  width: 100%; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); font-family: var(--sans); font-size: 13px; 
+  outline: none; transition: border-color 0.2s;
+}
+.input-field:focus { border-color: var(--sub); }
+select.input-field { cursor: pointer; appearance: none; }
+
+/* Color pickers */
+.setting-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: var(--bg); padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+}
+.setting-row span { font-size: 13px; color: var(--text); font-weight: 500; }
+.color-item {
+  display: flex; align-items: center; gap: 7px; cursor: pointer; flex: 1;
+}
+.color-swatch {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 1.5px solid var(--border); flex-shrink: 0;
+}
+.color-name { font-size: 12px; font-weight: 600; color: var(--sub); }
+input[type="color"] { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+
+.setting-row input[type="range"] {
+  flex: 1; accent-color: var(--accent); height: 4px;
+  background: var(--hover); border-radius: 2px; appearance: none;
+}
+.setting-row input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); cursor: pointer;
+}
+
+/* Radio Grid for Dimensions */
+.radio-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+}
+.radio-card {
+  border: 1px solid var(--border); background: var(--bg); border-radius: 8px;
+  padding: 12px; cursor: pointer; transition: all 0.2s;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+}
+.radio-card:hover { border-color: var(--muted); }
+.radio-card.active { border-color: var(--text); background: var(--hover); }
+.radio-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.radio-desc { font-size: 11px; color: var(--sub); font-family: var(--mono); }
+
+/* Custom Dimensions */
+.custom-dim {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px;
+}
+.custom-dim input { flex: 1; text-align: center; font-family: var(--mono); }
+
+/* ── Sidebar Footer (Download Buttons) ── */
+.sidebar-footer {
+  padding: 16px; border-top: 1px solid var(--border); background: var(--surface);
+  display: flex; gap: 8px; flex-shrink: 0;
+}
+.dl-btn {
+  flex: 1; padding: 12px; border: none; border-radius: 10px;
+  font-family: var(--sans); font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s, transform 0.12s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.dl-btn:active { transform: scale(0.98); }
+.dl-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.dl-png { background: var(--accent); color: var(--accent-text); }
+.dl-jpg { background: var(--blue); color: #fff; }
+.dl-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Main Content (Preview Pane) ── */
+.main-content {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg);
+}
+
+.preview-header {
+  padding: 18px 24px; background: transparent; 
+  display: flex; align-items: center; justify-content: flex-end; flex-shrink: 0;
+  position: absolute; top: 0; right: 0; left: 0; pointer-events: none; z-index: 20;
+}
+.preview-header > * { pointer-events: auto; }
+
+.chip {
+  height: 32px; padding: 0 14px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; font-family: var(--sans); font-size: 13px; font-weight: 600;
+  color: var(--text); cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.chip:hover { background: var(--hover); }
+.chip:active { transform: scale(0.95); }
+
+/* ── Resizer ── */
+.resizer {
+  width: 4px; background: var(--border); cursor: col-resize; flex-shrink: 0;
+  position: relative; z-index: 10; transition: background 0.2s;
+}
+.resizer::after { content: ''; position: absolute; inset: 0 -4px; }
+.resizer:hover, .resizer.dragging { background: var(--muted); }
+
+/* ── Preview Area (Fixed Bounds) ── */
+.preview-area {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  padding: 40px; overflow: hidden; background: var(--bg);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+#mockupWrapper {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%;
+}
+
+.color-frame {
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255,255,255,0.1);
+  border-radius: 12px;
+  transition: background 0.2s, width 0.2s ease, height 0.2s ease;
+}
+
+/* ── Status Message ── */
+.status {
+  padding: 10px 12px; border-radius: 6px; font-size: 13px; font-weight: 500;
+  display: none; align-items: center; gap: 8px; margin-top: 10px; text-align: center; justify-content: center;
+}
+.status.show { display: flex; }
+.status.error { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+.status.success { background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.2); }
+
+/* ── Form Groups ── */
+.form-section { display: none; flex-direction: column; gap: 10px; }
+.form-section.active { display: flex; }
+
+/* ── Mobile Overlay & Drawer ── */
+.mobile-topbar {
+  display: none; align-items: center; justify-content: space-between;
+  padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+  z-index: 40; position: absolute; top: 0; left: 0; right: 0;
+}
+.mobile-topbar-left { display: flex; align-items: center; gap: 12px; }
+.mobile-topbar-title { font-size: 15px; font-weight: 600; color: var(--text); }
+
+.hamburger {
+  background: transparent; border: 1px solid var(--border); color: var(--text);
+  width: 32px; height: 32px; border-radius: 6px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: background 0.15s;
+}
+.hamburger:hover { background: var(--hover); }
+.hamburger svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 20;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+
+@media (max-width: 800px) {
+  .mobile-topbar { display: flex; }
+  .app { padding-top: 57px; } 
+  .resizer { display: none; }
+  
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0;
+    transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 2px 0 12px rgba(0,0,0,0.5); z-index: 50; height: 100dvh;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+}
+
+/* Hidden export container placed behind app */
+#exportContainer {
+  position: fixed; top: 0; left: 0; z-index: -10; background: transparent; 
+  pointer-events: none; display: inline-flex; padding: 80px; 
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Mobile Top Bar (Hidden on Desktop) -->
+  <div class="mobile-topbar">
+    <div class="mobile-topbar-left">
+      <button class="hamburger" onclick="toggleSidebar()">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="mobile-topbar-title">Color Studio</span>
+    </div>
+  </div>
+  
+  <!-- Overlay for mobile -->
+  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar Tools -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Color Configuration</div>
+    </div>
+    
+    <div class="sidebar-content">
+      <!-- Mode Type -->
+      <div class="control-group">
+        <label class="control-label">Fill Type</label>
+        <div class="segment">
+          <button class="seg-btn active" onclick="setMode('solid', this)">Solid</button>
+          <button class="seg-btn" onclick="setMode('gradient', this)">Gradient</button>
+        </div>
+      </div>
+
+      <!-- Solid Configuration -->
+      <div id="mode-solid" class="form-section active">
+        <div class="setting-row">
+          <span class="opt-label">Color</span>
+          <div class="color-item" onclick="document.getElementById('solidPicker').click()">
+            <div class="color-swatch" id="solidSwatch" style="background: #3b82f6"></div>
+            <span class="color-name" id="solidHex">#3b82f6</span>
+            <input type="color" id="solidPicker" value="#3b82f6" oninput="updateSolidColor()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Gradient Configuration -->
+      <div id="mode-gradient" class="form-section">
+        <div class="setting-row">
+          <span class="opt-label">Color 1</span>
+          <div class="color-item" onclick="document.getElementById('grad1Picker').click()">
+            <div class="color-swatch" id="grad1Swatch" style="background: #ef4444"></div>
+            <input type="color" id="grad1Picker" value="#ef4444" oninput="updateGradient()" />
+          </div>
+        </div>
+        <div class="setting-row">
+          <span class="opt-label">Color 2</span>
+          <div class="color-item" onclick="document.getElementById('grad2Picker').click()">
+            <div class="color-swatch" id="grad2Swatch" style="background: #3b82f6"></div>
+            <input type="color" id="grad2Picker" value="#3b82f6" oninput="updateGradient()" />
+          </div>
+        </div>
+        <div class="setting-row" style="margin-top: 4px;">
+          <span>Angle (<span id="angleVal">45</span>°)</span>
+          <input type="range" id="gradAngle" min="0" max="360" value="45" oninput="updateGradient()">
+        </div>
+        <div class="setting-row" style="background: transparent; padding: 0; border: none; margin-top: 4px;">
+          <select id="gradType" class="input-field" onchange="updateGradient()">
+            <option value="linear" selected>Linear Gradient</option>
+            <option value="radial">Radial Gradient</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dimension Configuration -->
+      <div class="control-group" style="margin-top: 8px;">
+        <label class="control-label">Export Dimensions</label>
+        
+        <div class="radio-grid" id="dimGrid">
+          <div class="radio-card active" onclick="setDim('1920x1080', this)">
+            <span class="radio-title">FHD (1080p)</span>
+            <span class="radio-desc">1920 × 1080</span>
+          </div>
+          <div class="radio-card" onclick="setDim('3840x2160', this)">
+            <span class="radio-title">4K (UHD)</span>
+            <span class="radio-desc">3840 × 2160</span>
+          </div>
+          <div class="radio-card" onclick="setDim('1080x1920', this)">
+            <span class="radio-title">Mobile</span>
+            <span class="radio-desc">1080 × 1920</span>
+          </div>
+          <div class="radio-card" onclick="setDim('1080x1080', this)">
+            <span class="radio-title">Square</span>
+            <span class="radio-desc">1080 × 1080</span>
+          </div>
+          <div class="radio-card" onclick="setDim('custom', this)" style="grid-column: span 2;">
+            <span class="radio-title">Custom Size</span>
+            <span class="radio-desc">Set specific width & height</span>
+          </div>
+        </div>
+
+        <div class="custom-dim" id="customDim" style="display: none;">
+          <input type="number" id="customW" class="input-field" placeholder="Width" value="2560" oninput="updateCustomDim()">
+          <span style="color:var(--muted)">×</span>
+          <input type="number" id="customH" class="input-field" placeholder="Height" value="1440" oninput="updateCustomDim()">
+        </div>
+      </div>
+
+      <div class="status" id="statusBox"></div>
+    </div>
+
+    <!-- Download Buttons -->
+    <div class="sidebar-footer">
+      <button class="dl-btn dl-png" id="btn-png" onclick="downloadImage('png')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+        PNG
+      </button>
+      <button class="dl-btn dl-jpg" id="btn-jpg" onclick="downloadImage('jpeg')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+        JPG
+      </button>
+    </div>
+  </div>
+
+  <!-- Resizer -->
+  <div class="resizer" id="resizer"></div>
+
+  <!-- Main Preview -->
+  <div class="main-content">
+    
+    <!-- Floating Copy Button -->
+    <div class="preview-header">
+      <button class="chip" onclick="copyCSS()" id="copyBtn">
+        <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" /></svg>
+        Copy CSS
+      </button>
+    </div>
+    
+    <div class="preview-area" id="previewArea">
+      <div id="mockupWrapper">
+        <div class="color-frame" id="colorFrame" style="background: #3b82f6;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Off-screen container for High-Res Export -->
+<div id="exportContainer"></div>
+
+<script>
+// ── State ──
+let currentMode = 'solid';
+let currentCssStr = '#3b82f6';
+let expWidth = 1920;
+let expHeight = 1080;
+
+// ── UI Logic ──
+function toggleSidebar(forceClose = false) {
+  const sb = document.getElementById('sidebar');
+  const ov = document.getElementById('overlay');
+  if (forceClose || sb.classList.contains('open')) {
+    sb.classList.remove('open');
+    ov.classList.remove('open');
+  } else {
+    sb.classList.add('open');
+    ov.classList.add('open');
+  }
+}
+
+function setMode(mode, btn) {
+  const siblings = btn.parentElement.children;
+  for(let b of siblings) b.classList.remove('active');
+  btn.classList.add('active');
+
+  document.querySelectorAll('.form-section').forEach(el => el.classList.remove('active'));
+  document.getElementById(`mode-${mode}`).classList.add('active');
+  
+  currentMode = mode;
+  
+  // CRITICAL FIX: Instantly apply the colors of the chosen mode
+  if (mode === 'gradient') {
+    updateGradient();
+  } else {
+    updateSolidColor();
+  }
+}
+
+function setDim(val, card) {
+  const siblings = card.parentElement.children;
+  for(let c of siblings) c.classList.remove('active');
+  card.classList.add('active');
+
+  if (val === 'custom') {
+    document.getElementById('customDim').style.display = 'flex';
+    updateCustomDim();
+  } else {
+    document.getElementById('customDim').style.display = 'none';
+    const dims = val.split('x');
+    expWidth = parseInt(dims[0]);
+    expHeight = parseInt(dims[1]);
+  }
+  scalePreview();
+}
+
+function updateCustomDim() {
+  const w = parseInt(document.getElementById('customW').value) || 1920;
+  const h = parseInt(document.getElementById('customH').value) || 1080;
+  expWidth = w;
+  expHeight = h;
+  scalePreview();
+}
+
+function showStatus(msg, type) {
+  const box = document.getElementById('statusBox');
+  box.textContent = msg;
+  box.className = `status show ${type}`;
+  setTimeout(() => box.classList.remove('show'), 3000);
+}
+
+// ── Color Generators ──
+function updateSolidColor() {
+  const hex = document.getElementById('solidPicker').value;
+  document.getElementById('solidSwatch').style.background = hex;
+  document.getElementById('solidHex').textContent = hex;
+  currentCssStr = hex;
+  document.getElementById('colorFrame').style.background = currentCssStr;
+}
+
+function updateGradient() {
+  const c1 = document.getElementById('grad1Picker').value;
+  const c2 = document.getElementById('grad2Picker').value;
+  const angle = document.getElementById('gradAngle').value;
+  const type = document.getElementById('gradType').value;
+
+  document.getElementById('grad1Swatch').style.background = c1;
+  document.getElementById('grad2Swatch').style.background = c2;
+  document.getElementById('angleVal').textContent = angle;
+
+  if (type === 'linear') {
+    currentCssStr = `linear-gradient(${angle}deg, ${c1}, ${c2})`;
+  } else {
+    currentCssStr = `radial-gradient(circle, ${c1}, ${c2})`;
+  }
+  document.getElementById('colorFrame').style.background = currentCssStr;
+}
+
+// ── Preview Scaling (Fixed Aspect-Ratio Bounds) ──
+function scalePreview() {
+  const frame = document.getElementById('colorFrame');
+  const area = document.getElementById('previewArea');
+  
+  if (!frame || !area) return;
+
+  const availableW = area.clientWidth - 80; // Account for 40px padding on sides
+  const availableH = area.clientHeight - 80; 
+  
+  const frameRatio = expWidth / expHeight;
+  const areaRatio = availableW / availableH;
+  
+  // Calculate exact bounds so the box perfectly fits without overflowing or creating scrollbars
+  if (frameRatio > areaRatio) {
+    frame.style.width = availableW + 'px';
+    frame.style.height = (availableW / frameRatio) + 'px';
+  } else {
+    frame.style.height = availableH + 'px';
+    frame.style.width = (availableH * frameRatio) + 'px';
+  }
+}
+
+window.addEventListener('resize', scalePreview);
+
+// ── High-Res Export ──
+async function downloadImage(type) {
+  const btn = document.getElementById(`btn-${type}`);
+  const originalText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = 'Exporting...';
+
+  try {
+    const exportContainer = document.getElementById('exportContainer');
+    exportContainer.innerHTML = ''; 
+    
+    // Create an un-scaled native-resolution div for html2canvas to capture purely
+    const clone = document.createElement('div');
+    clone.style.width = expWidth + 'px';
+    clone.style.height = expHeight + 'px';
+    clone.style.background = currentCssStr;
+    
+    exportContainer.appendChild(clone);
+
+    // Wait a tick for reflow
+    await new Promise(r => setTimeout(r, 50));
+
+    const renderedCanvas = await html2canvas(clone, {
+      scale: 1, // Already at exact intended pixel dimensions
+      backgroundColor: null, 
+      logging: false
+    });
+
+    exportContainer.innerHTML = '';
+
+    const mime = type === 'png' ? 'image/png' : 'image/jpeg';
+    const quality = type === 'png' ? 1.0 : 0.95;
+
+    renderedCanvas.toBlob((blob) => {
+      if (!blob) throw new Error('Canvas render failed.');
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `color_bg_${expWidth}x${expHeight}_${Date.now()}.${type}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      showStatus(`✓ Exported ${type.toUpperCase()}`, 'success');
+    }, mime, quality);
+
+  } catch (error) {
+    console.error(error);
+    showStatus('✗ Export failed', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalText;
+  }
+}
+
+// ── Copy to Clipboard ──
+async function copyCSS() {
+  try {
+    let cssRule = currentMode === 'solid' 
+      ? `background-color: ${currentCssStr};` 
+      : `background-image: ${currentCssStr};`;
+      
+    await navigator.clipboard.writeText(cssRule);
+    
+    const btn = document.getElementById('copyBtn');
+    const og = btn.innerHTML;
+    btn.innerHTML = 'Copied ✓';
+    btn.style.color = 'var(--green)';
+    setTimeout(() => { btn.innerHTML = og; btn.style.color = ''; }, 2000);
+    
+  } catch(e) {
+    showStatus('Copy not supported in this browser.', 'error');
+  }
+}
+
+// ── Desktop Resizer Logic ──
+const resizer = document.getElementById('resizer');
+const sidebar = document.getElementById('sidebar');
+const app = document.querySelector('.app');
+let isDragging = false;
+
+resizer.addEventListener('mousedown', () => {
+  isDragging = true;
+  resizer.classList.add('dragging');
+  document.body.style.cursor = 'col-resize';
+  document.body.style.userSelect = 'none';
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+  const appRect = app.getBoundingClientRect();
+  let newWidth = e.clientX - appRect.left;
+  newWidth = Math.max(260, Math.min(newWidth, 500)); 
+  sidebar.style.width = newWidth + 'px';
+  scalePreview();
+});
+
+document.addEventListener('mouseup', () => {
+  if (isDragging) {
+    isDragging = false;
+    resizer.classList.remove('dragging');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  }
+});
+
+// Init
+updateSolidColor();
+scalePreview();
+</script>
+</body>
+</html>
